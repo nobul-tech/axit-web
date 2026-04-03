@@ -322,9 +322,20 @@ function App() {
               <h3 style={{ fontSize: "14px", fontWeight: "bold", marginBottom: "12px", color: "#d4d4d4" }}>Available Formats</h3>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
                 {[
-                  ["Markdown", ".md"], ["LaTeX", ".tex"], ["PDF", ".pdf"],
-                  ["DOCX", ".docx"], ["HTML", ".html"], ["JSONL", ".jsonl"],
-                ].map(([name, ext]) => (
+                  ["Markdown", ".md", "/papers/the-weight.md"],
+                  ["LaTeX", ".tex", "/papers/the-weight.tex"],
+                  ["PDF", ".pdf", "/papers/the-weight.pdf"],
+                  ["DOCX", ".docx", "/papers/the-weight.docx"],
+                  ["HTML", ".html", "/papers/the-weight-web.html"],
+                  ["JSONL", ".jsonl", "/papers/the-weight.jsonl"],
+                ].map(([name, ext, href]) => (
+                  <a key={ext} href={href} target="_blank" style={{
+                    border: "1px solid #262626", borderRadius: "8px", padding: "12px", textAlign: "center",
+                      textDecoration: "none", transition: "border-color 0.2s"
+                  }}>
+                    <div style={{ fontSize: "13px", color: "#d4d4d4" }}>{name}</div>
+                    <div style={{ fontSize: "11px", color: "#525252", fontFamily: "monospace" }}>{ext}</div>
+                  </a>
                   <div key={ext} style={{
                     border: "1px solid #262626", borderRadius: "8px", padding: "12px", textAlign: "center"
                   }}>
