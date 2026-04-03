@@ -117,7 +117,7 @@ function ChainStatus({ records }) {
 }
 
 function App() {
-  const [tab, setTab] = useState("infer");
+  const [tab, setTab] = useState("intel");
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [records, setRecords] = useState([]);
@@ -180,7 +180,7 @@ function App() {
             </div>
           </div>
           <div style={{ display: "flex", gap: "4px" }}>
-            <button style={tabStyle("infer")} onClick={() => setTab("infer")}>infer</button>
+            <button style={tabStyle("intel")} onClick={() => setTab("intel")}>intel</button>
             <button style={tabStyle("paper")} onClick={() => setTab("paper")}>paper</button>
             <button style={tabStyle("about")} onClick={() => setTab("about")}>about</button>
           </div>
@@ -190,11 +190,11 @@ function App() {
       <main style={{ maxWidth: "800px", margin: "0 auto", padding: "32px 24px" }}>
 
         {/* INFER */}
-        {tab === "infer" && (
+        {tab === "intel" && (
           <div>
             <h1 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "8px" }}>Provenance-Traced Intelligence</h1>
             <p className="serif" style={{ fontSize: "14px", color: "#737373", lineHeight: 1.7, marginBottom: "32px" }}>
-              Every response carries a cryptographic provenance record. Chain multiple inferences and each links to the one before.
+              Every message carries a cryptographic provenance record. Chain multiple exchanges and each links to the one before.
               Tamper any field and verification breaks. This is what the industry doesn't do. We do it.
             </p>
 
@@ -204,7 +204,7 @@ function App() {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !loading && runInference()}
-                placeholder="Ask anything — every response is provenance-traced..."
+                placeholder="Send a message — every exchange is provenance-traced..."
                 disabled={loading}
                 style={{
                   flex: 1, backgroundColor: "#171717", border: "1px solid #404040", borderRadius: "8px",
@@ -223,7 +223,7 @@ function App() {
                   transition: "all 0.2s"
                 }}
               >
-                {loading ? <span className="loading">···</span> : "Infer"}
+                {loading ? <span className="loading">···</span> : "Send"}
               </button>
             </div>
 
@@ -257,7 +257,7 @@ function App() {
             {records.length === 0 && !loading && (
               <div style={{ textAlign: "center", padding: "64px 0" }}>
                 <div style={{ color: "#404040", fontSize: "48px", marginBottom: "16px" }}>◇</div>
-                <p style={{ fontSize: "13px", color: "#525252" }}>No records yet. Send a prompt to start a provenance chain.</p>
+                <p style={{ fontSize: "13px", color: "#525252" }}>No records yet. Send a message to start a provenance chain.</p>
               </div>
             )}
 
