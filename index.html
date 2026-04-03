@@ -329,19 +329,13 @@ function App() {
                   ["HTML", ".html", "/papers/the-weight-web.html"],
                   ["JSONL", ".jsonl", "/papers/the-weight.jsonl"],
                 ].map(([name, ext, href]) => (
-                  <a key={ext} href={href} target="_blank" style={{
+                  <a key={ext} href={href} target="_blank" rel="noopener" style={{
                     border: "1px solid #262626", borderRadius: "8px", padding: "12px", textAlign: "center",
-                      textDecoration: "none", transition: "border-color 0.2s"
+                    textDecoration: "none", display: "block", cursor: "pointer", transition: "border-color 0.2s"
                   }}>
                     <div style={{ fontSize: "13px", color: "#d4d4d4" }}>{name}</div>
                     <div style={{ fontSize: "11px", color: "#525252", fontFamily: "monospace" }}>{ext}</div>
                   </a>
-                  <div key={ext} style={{
-                    border: "1px solid #262626", borderRadius: "8px", padding: "12px", textAlign: "center"
-                  }}>
-                    <div style={{ fontSize: "13px", color: "#d4d4d4" }}>{name}</div>
-                    <div style={{ fontSize: "11px", color: "#525252", fontFamily: "monospace" }}>{ext}</div>
-                  </div>
                 ))}
               </div>
             </div>
