@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOBUL — Provenance-Traced Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; color: #f5f5f5; font-family: 'JetBrains Mono', monospace; }
+  .serif { font-family: 'Source Serif 4', Georgia, serif; }
+  input:focus, button:focus { outline: none; }
+  .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .loading { animation: pulse 1.5s infinite; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.3s ease-out; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect } = React;
+
+const ENDPOINT = "https://nobul--aitools-inference-infer.modal.run";
+
+function hashColor(hash) {
+  if (!hash) return "#555";
+  const h = parseInt(hash.slice(0, 6), 16) % 360;
+  return `hsl(${h}, 55%, 55%)`;
+}
+
+function truncHash(h, n = 12) {
+  return h ? h.slice(0, n) + "..." : "null";
+}
+
+function ProvenanceNode({ record, index, isLast }) {
+  const color = hashColor(record.provenance?.record_hash);
+  return (
+    <div className="fade-in" style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{
+          width: "16px", height: "16px", borderRadius: "50%", border: `2px solid ${color}`,
+          backgroundColor: color + "33", flexShrink: 0
+        }} />
+        {!isLast && <div style={{ width: "2px", flex: 1, minHeight: "60px", backgroundColor: color + "44" }} />}
+      </div>
+      <div style={{ flex: 1, paddingBottom: "24px" }}>
+        <div style={{
+          borderRadius: "8px", border: "1px solid #404040", backgroundColor: "#171717",
+          padding: "16px", transition: "border-color 0.2s"
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+            <span style={{
+              fontSize: "12px", fontFamily: "monospace", padding: "2px 8px", borderRadius: "4px",
+              backgroundColor: color + "22", color
+            }}>#{index}</span>
+            <span style={{ fontSize: "12px", color: "#737373" }}>
+              {record.provenance?.latency_ms ? `${Math.round(record.provenance.latency_ms)}ms` : ""}
+            </span>
+          </div>
+          <p style={{ fontSize: "14px", color: "#d4d4d4", marginBottom: "12px", lineHeight: 1.6 }}>
+            <span style={{ color: "#737373" }}>→ </span>{record.prompt}
+          </p>
+          <p className="line-clamp-3" style={{ fontSize: "14px", color: "#a3a3a3", marginBottom: "12px", lineHeight: 1.6 }}>
+            {record.response?.slice(0, 300)}{record.response?.length > 300 ? "..." : ""}
+          </p>
+          <div style={{ display: "grid", gap: "4px", fontSize: "11px", fontFamily: "monospace" }}>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#525252" }}>record</span>
+              <span style={{ color }}>{truncHash(record.provenance?.record_hash, 20)}</span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#525252" }}>parent</span>
+              <span style={{ color: "#737373" }}>{truncHash(record.provenance?.parent_hash, 20)}</span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#525252" }}>model</span>
+              <span style={{ color: "#737373" }}>{record.provenance?.model_id?.split("/").pop()}</span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#525252" }}>time</span>
+              <span style={{ color: "#737373" }}>{record.provenance?.timestamp?.slice(11, 19)} UTC</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChainStatus({ records }) {
+  if (records.length < 2) return null;
+  let valid = true;
+  for (let i = 1; i < records.length; i++) {
+    if (records[i].provenance?.parent_hash !== records[i - 1].provenance?.record_hash) {
+      valid = false;
+      break;
+    }
+  }
+  const bg = valid ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)";
+  const border = valid ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)";
+  const text = valid ? "#4ade80" : "#f87171";
+  return (
+    <span style={{
+      fontSize: "12px", fontFamily: "monospace", padding: "6px 12px", borderRadius: "20px",
+      display: "inline-flex", alignItems: "center", gap: "8px",
+      backgroundColor: bg, color: text, border: `1px solid ${border}`
+    }}>
+      <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: text }} />
+      Chain: {valid ? "VALID" : "INVALID"} · {records.length} records
+    </span>
+  );
+}
+
+function App() {
+  const [tab, setTab] = useState("infer");
+  const [prompt, setPrompt] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [records, setRecords] = useState([]);
+  const [error, setError] = useState("");
+  const chainEndRef = useRef(null);
+
+  useEffect(() => {
+    if (chainEndRef.current) chainEndRef.current.scrollIntoView({ behavior: "smooth" });
+  }, [records]);
+
+  const lastHash = records.length > 0 ? records[records.length - 1].provenance?.record_hash : null;
+
+  async function runInference() {
+    if (!prompt.trim()) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: prompt.trim(),
+          parent_hash: lastHash,
+          max_new_tokens: 512,
+          temperature: 0.7,
+        }),
+      });
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      const data = await res.json();
+      setRecords(prev => [...prev, { prompt: prompt.trim(), response: data.response, provenance: data.provenance }]);
+      setPrompt("");
+    } catch (e) {
+      setError(e.message || "Failed to connect. Is the endpoint deployed?");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const tabStyle = (t) => ({
+    padding: "6px 12px", fontSize: "12px", borderRadius: "4px", border: "none", cursor: "pointer",
+    backgroundColor: tab === t ? "#262626" : "transparent",
+    color: tab === t ? "#f5f5f5" : "#737373",
+    transition: "all 0.2s"
+  });
+
+  return (
+    <div style={{ minHeight: "100vh", backgroundColor: "#0a0a0a", color: "#f5f5f5" }}>
+      {/* Header */}
+      <header style={{ borderBottom: "1px solid #262626", padding: "16px 24px" }}>
+        <div style={{ maxWidth: "800px", margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div style={{
+              width: "32px", height: "32px", borderRadius: "6px", backgroundColor: "#059669",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "12px", fontWeight: "bold"
+            }}>N</div>
+            <div>
+              <div style={{ fontSize: "14px", fontWeight: "bold", letterSpacing: "0.1em" }}>NOBUL</div>
+              <div style={{ fontSize: "11px", color: "#737373" }}>intelligence · provenance · trust</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: "4px" }}>
+            <button style={tabStyle("infer")} onClick={() => setTab("infer")}>infer</button>
+            <button style={tabStyle("paper")} onClick={() => setTab("paper")}>paper</button>
+            <button style={tabStyle("about")} onClick={() => setTab("about")}>about</button>
+          </div>
+        </div>
+      </header>
+
+      <main style={{ maxWidth: "800px", margin: "0 auto", padding: "32px 24px" }}>
+
+        {/* INFER */}
+        {tab === "infer" && (
+          <div>
+            <h1 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "8px" }}>Provenance-Traced Inference</h1>
+            <p className="serif" style={{ fontSize: "14px", color: "#737373", lineHeight: 1.7, marginBottom: "32px" }}>
+              Every response carries a cryptographic provenance record. Chain multiple inferences and each links to the one before.
+              Tamper any field and verification breaks. This is what the industry doesn't do. We do it.
+            </p>
+
+            <div style={{ display: "flex", gap: "8px", marginBottom: "24px" }}>
+              <input
+                type="text"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && !loading && runInference()}
+                placeholder="Ask anything — every response is provenance-traced..."
+                disabled={loading}
+                style={{
+                  flex: 1, backgroundColor: "#171717", border: "1px solid #404040", borderRadius: "8px",
+                  padding: "12px 16px", fontSize: "14px", color: "#f5f5f5",
+                  transition: "border-color 0.2s"
+                }}
+              />
+              <button
+                onClick={runInference}
+                disabled={loading || !prompt.trim()}
+                style={{
+                  padding: "12px 24px", borderRadius: "8px", border: "none", cursor: "pointer",
+                  fontSize: "14px", fontWeight: 500, fontFamily: "inherit",
+                  backgroundColor: loading || !prompt.trim() ? "#262626" : "#059669",
+                  color: loading || !prompt.trim() ? "#525252" : "#fff",
+                  transition: "all 0.2s"
+                }}
+              >
+                {loading ? <span className="loading">···</span> : "Infer"}
+              </button>
+            </div>
+
+            {lastHash && (
+              <div style={{ fontSize: "12px", color: "#525252", marginBottom: "16px", marginTop: "-16px" }}>
+                Chaining from: <span style={{ color: "#737373", fontFamily: "monospace" }}>{truncHash(lastHash, 24)}</span>
+              </div>
+            )}
+
+            {error && (
+              <div style={{ fontSize: "12px", color: "#f87171", marginBottom: "16px", padding: "8px 12px", backgroundColor: "rgba(239,68,68,0.1)", borderRadius: "6px" }}>
+                {error}
+              </div>
+            )}
+
+            {records.length > 0 && (
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                  <ChainStatus records={records} />
+                  <button onClick={() => setRecords([])} style={{
+                    fontSize: "12px", color: "#525252", background: "none", border: "none", cursor: "pointer"
+                  }}>Clear chain</button>
+                </div>
+                {records.map((r, i) => (
+                  <ProvenanceNode key={i} record={r} index={i} isLast={i === records.length - 1} />
+                ))}
+                <div ref={chainEndRef} />
+              </div>
+            )}
+
+            {records.length === 0 && !loading && (
+              <div style={{ textAlign: "center", padding: "64px 0" }}>
+                <div style={{ color: "#404040", fontSize: "48px", marginBottom: "16px" }}>◇</div>
+                <p style={{ fontSize: "13px", color: "#525252" }}>No records yet. Send a prompt to start a provenance chain.</p>
+              </div>
+            )}
+
+            <div style={{ marginTop: "32px", paddingTop: "24px", borderTop: "1px solid #262626", fontSize: "11px", color: "#525252", fontFamily: "monospace" }}>
+              Endpoint: {ENDPOINT.replace("https://", "")}
+            </div>
+          </div>
+        )}
+
+        {/* PAPER */}
+        {tab === "paper" && (
+          <div>
+            <h1 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "8px" }}>The Weight</h1>
+            <p className="serif" style={{ fontSize: "18px", color: "#a3a3a3", marginBottom: "24px", fontStyle: "italic" }}>
+              Large Language Models and the Cost of Intelligence
+            </p>
+
+            <div className="serif" style={{
+              backgroundColor: "#171717", border: "1px solid #262626", borderRadius: "8px",
+              padding: "24px", marginBottom: "32px", fontSize: "14px", color: "#a3a3a3",
+              lineHeight: 1.7, fontStyle: "italic"
+            }}>
+              Large language models have become the defining technology of the decade. This paper examines the LLM ecosystem
+              across its full stack while tracing a single thread through every layer: <em>the weight</em>. The final synthesis
+              argues that the ecosystem's most critical gap is not capability but traceability.
+            </div>
+
+            <h3 style={{ fontSize: "14px", fontWeight: "bold", marginBottom: "12px", color: "#d4d4d4" }}>Sections</h3>
+            {[
+              ["1", "Introduction", "Why this paper, the framing of weight"],
+              ["2", "The Models", "Architecture, scale, cost to exist"],
+              ["3", "The Infrastructure", "GPU clusters, data centers, energy"],
+              ["4", "Training", "Pre-training, alignment, human labor"],
+              ["5", "Harnesses & Evaluation", "Benchmarks, what we're not measuring"],
+              ["6", "The Companies", "OpenAI, Anthropic, Google, Meta, DeepSeek, Mistral, xAI"],
+              ["7", "The Weight", "People, models, agents, work, provenance, society, legal"],
+              ["8", "The Gaps", "Provenance, trust measurement, operational learning"],
+              ["9", "Conclusion", "The weight doesn't go away because you don't measure it"],
+            ].map(([num, title, desc]) => (
+              <div key={num} style={{
+                display: "flex", gap: "12px", padding: "8px 12px", borderRadius: "6px",
+                marginBottom: "2px", alignItems: "flex-start"
+              }}>
+                <span style={{ fontSize: "12px", color: "#059669", fontFamily: "monospace", width: "16px", marginTop: "2px" }}>{num}</span>
+                <div>
+                  <div style={{ fontSize: "14px", color: "#d4d4d4" }}>{title}</div>
+                  <div style={{ fontSize: "12px", color: "#737373" }}>{desc}</div>
+                </div>
+              </div>
+            ))}
+
+            <div style={{
+              marginTop: "32px", padding: "16px 20px", borderLeft: "2px solid #059669",
+              backgroundColor: "#171717", borderRadius: "0 8px 8px 0"
+            }}>
+              <p className="serif" style={{ color: "#a3a3a3", fontSize: "14px", fontStyle: "italic" }}>
+                "The weight doesn't go away because you don't measure it. It just shifts to someone who can't afford it."
+              </p>
+            </div>
+
+            <div style={{ marginTop: "32px" }}>
+              <h3 style={{ fontSize: "14px", fontWeight: "bold", marginBottom: "12px", color: "#d4d4d4" }}>Available Formats</h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+                {[
+                  ["Markdown", ".md"], ["LaTeX", ".tex"], ["PDF", ".pdf"],
+                  ["DOCX", ".docx"], ["HTML", ".html"], ["JSONL", ".jsonl"],
+                ].map(([name, ext]) => (
+                  <div key={ext} style={{
+                    border: "1px solid #262626", borderRadius: "8px", padding: "12px", textAlign: "center"
+                  }}>
+                    <div style={{ fontSize: "13px", color: "#d4d4d4" }}>{name}</div>
+                    <div style={{ fontSize: "11px", color: "#525252", fontFamily: "monospace" }}>{ext}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ABOUT */}
+        {tab === "about" && (
+          <div>
+            <h1 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "24px" }}>About</h1>
+            <p className="serif" style={{ fontSize: "14px", color: "#a3a3a3", lineHeight: 1.7, marginBottom: "32px" }}>
+              NOBUL builds intelligence infrastructure with provenance at the core. Every inference is traced.
+              Every chain is verifiable. Every agent is accountable.
+            </p>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "32px" }}>
+              {[
+                ["aitools", "Graph-based AI agent orchestration. Provenance tracing, trust measurement, operational learning."],
+                ["axit", "Encrypted terminal mux. axit-lock (encryption), axit-sign (integrity), axit-keys (auth/PKI)."],
+                ["The Living Relay", "Transport-agnostic operational learning across sessions, users, and agents."],
+                ["The Weight", "Research paper on the LLM ecosystem and the cost of intelligence."],
+              ].map(([title, desc]) => (
+                <div key={title} style={{
+                  border: "1px solid #262626", borderRadius: "8px", padding: "16px"
+                }}>
+                  <div style={{ fontSize: "13px", fontWeight: "bold", color: "#059669", marginBottom: "8px" }}>{title}</div>
+                  <div style={{ fontSize: "12px", color: "#737373", lineHeight: 1.5 }}>{desc}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ borderTop: "1px solid #262626", paddingTop: "24px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", fontSize: "12px" }}>
+              <div><span style={{ color: "#525252" }}>Contact </span><span style={{ color: "#a3a3a3" }}>jose@nobul.tech</span></div>
+              <div><span style={{ color: "#525252" }}>GitHub </span><span style={{ color: "#a3a3a3" }}>nobul-jose</span></div>
+              <div><span style={{ color: "#525252" }}>Web </span><span style={{ color: "#a3a3a3" }}>nobul.tech</span></div>
+              <div><span style={{ color: "#525252" }}>Published </span><span style={{ color: "#a3a3a3" }}>April 2026</span></div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer style={{ borderTop: "1px solid #262626", padding: "16px 24px", marginTop: "64px" }}>
+        <div style={{ maxWidth: "800px", margin: "0 auto", display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#525252" }}>
+          <span>NOBUL © 2026</span>
+          <span>provenance · trust · operational learning</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+</script>
+</body>
+</html>
