@@ -1,0 +1,352 @@
+{
+  "title": "Fear & Trust",
+  "description": "NOBUL telemetry — Delegation Duty scores, guard events, session metrics, provenance. All agents, all sources.",
+  "layout_type": "ordered",
+  "tags": ["team:agents"],
+  "widgets": [
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Fear & Trust\n\nDelegation Duty scores, guard events, session metrics, and provenance — from all sources.\n\n**Source 1:** Claude Code + Agent Commanders (MacBook Pro, March 2026)\n\n**Source 2:** Claude.ai + Modal Inference (Web, April 2026)\n\nThe peaks and the crashes are both visible. That's what makes it honest.",
+        "background_color": "black",
+        "font_size": "14",
+        "text_align": "left",
+        "show_tick": false,
+        "tick_pos": "50%",
+        "tick_edge": "left"
+      }
+    },
+    {
+      "definition": {
+        "type": "group",
+        "layout_type": "ordered",
+        "title": "Fear — What's Going Wrong",
+        "widgets": [
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Delegation Min Score (the floor)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.delegation.minScore{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "warm"
+                  }
+                }
+              ],
+              "yaxis": {
+                "min": "0",
+                "max": "6"
+              }
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Guard Events — Fires, Blocks, Warnings",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "fires",
+                      "query": "avg:nobul.guard.fireCount{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "red"
+                  }
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "blocks",
+                      "query": "avg:nobul.guard.blockCount{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "orange"
+                  }
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "warns",
+                      "query": "avg:nobul.guard.warnCount{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "yellow"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "group",
+        "layout_type": "ordered",
+        "title": "Trust — What's Being Earned",
+        "widgets": [
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Delegation Avg Score",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.delegation.avgScore{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line",
+                  "style": {
+                    "palette": "green",
+                    "line_type": "solid",
+                    "line_width": "thick"
+                  }
+                }
+              ],
+              "yaxis": {
+                "min": "0",
+                "max": "6"
+              },
+              "markers": [
+                {
+                  "value": "y = 5",
+                  "display_type": "ok dashed",
+                  "label": "Target: 5/6"
+                },
+                {
+                  "value": "y = 2",
+                  "display_type": "error dashed",
+                  "label": "Below threshold"
+                }
+              ]
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Delegation Count (volume per session)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.delegation.count{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "cool"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Provenance Chain Validity",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.provenance.chain_valid{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "green"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "group",
+        "layout_type": "ordered",
+        "title": "The Work — What's Happening",
+        "widgets": [
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Session Duration (seconds)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.session.durationSeconds{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line",
+                  "style": {
+                    "palette": "purple"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Turn Count per Session",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.session.turnCount{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "blue"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Subagent Count + Scratch Files",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "subagents",
+                      "query": "avg:nobul.session.subagentCount{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "orange"
+                  }
+                },
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "scratch",
+                      "query": "avg:nobul.session.scratchFileCount{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "grey"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "group",
+        "layout_type": "ordered",
+        "title": "Intelligence — Modal Inference",
+        "widgets": [
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Inference Latency (ms)",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.inference.latency_ms{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "line",
+                  "style": {
+                    "palette": "cool"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "title": "Provenance Chain Length",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:nobul.provenance.chain_length{*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "green"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "---\n\n**NOBUL** · nobul.tech · jose@nobul.tech\n\nThe weight doesn't go away because you don't measure it. It just shifts to someone who can't afford it.\n\n[axit.nobulai.tools](https://axit.nobulai.tools) · [GitHub: nobul-jose](https://github.com/nobul-jose)",
+        "background_color": "black",
+        "font_size": "12",
+        "text_align": "center",
+        "show_tick": false,
+        "tick_pos": "50%",
+        "tick_edge": "left"
+      }
+    }
+  ]
+}
