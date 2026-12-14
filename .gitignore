@@ -1,2 +1,6 @@
 .vercel
 .vercel
+
+# macOS metadata: Finder .DS_Store and AppleDouble ._* files
+.DS_Store
+._*
